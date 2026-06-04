@@ -1,0 +1,78 @@
+<!DOCTYPE html><html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="theme-color" content="#0f172a" />
+<title>Premium Utility Suite</title>
+<link rel="manifest" href="manifest.json" />
+<script src="https://cdn.jsdelivr.net/npm/otpauth/dist/otpauth.umd.min.js"></script>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:Arial,sans-serif}
+body{background:linear-gradient(135deg,#0f172a,#111827,#1e293b);color:#fff;min-height:100vh;padding:16px;display:flex;justify-content:center}
+.main{width:100%;max-width:430px;display:flex;flex-direction:column;gap:18px}
+.card{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.08);border-radius:24px;padding:22px;backdrop-filter:blur(12px);box-shadow:0 20px 50px rgba(0,0,0,.35)}
+h1,h2{text-align:center;margin-bottom:18px} h1{font-size:28px} h2{font-size:24px}
+label{display:block;margin-bottom:8px;font-size:14px;opacity:.9}
+textarea,select{width:100%;padding:14px;border-radius:14px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.08);color:#fff;font-size:15px;outline:none;margin-bottom:14px}
+textarea{min-height:120px;resize:vertical}
+.btn{width:100%;padding:14px;border:none;border-radius:14px;background:linear-gradient(90deg,#2563eb,#06b6d4);color:#fff;font-size:16px;font-weight:bold;cursor:pointer}
+.result-box,.code,.fixed-pass{margin-top:14px;padding:18px;border-radius:16px;background:rgba(255,255,255,.07);display:flex;align-items:center;justify-content:center;text-align:center;font-weight:bold;word-break:break-word;cursor:pointer}
+.code{font-size:40px;color:#22c55e;letter-spacing:4px}
+.result-box,.fixed-pass{font-size:22px;min-height:70px}
+.small,.timer,.footer,.copied,.error{text-align:center;font-size:13px;margin-top:8px}
+.copied{opacity:0;transition:.3s}.copied.show{opacity:1}
+.error{color:#ef4444}.footer{color:#94a3b8}
+</style>
+</head>
+<body>
+<div class="main"><div class="card">
+<h2>2FA Generator</h2>
+<textarea id="secret" placeholder="Paste your 2FA Secret Key"></textarea>
+<div class="error" id="error"></div>
+<div class="code" id="code">------</div>
+<div class="timer" id="timer">Waiting...</div>
+<div class="copied" id="codeCopied">Code Copied</div>
+<div class="footer">Google Authenticator / Authy Compatible</div>
+</div><div class="card">
+<h2>Fixed VN Name Generator</h2>
+<button class="btn" onclick="generateName()">Generate Name</button>
+<div class="result-box" id="nameResult" onclick="copyText('nameResult','nameCopied')">Click Generate</div>
+<div class="copied" id="nameCopied">Copied</div>
+</div><div class="card">
+<h2>Fixed Password</h2>
+<div class="small">Tap password to copy</div>
+<div class="fixed-pass" id="fixedPassword" onclick="copyText('fixedPassword','passCopied')">AccountFB,com_qq123</div>
+<div class="copied" id="passCopied">Copied</div>
+</div></div><script>
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js');}
+
+let totp, interval;
+const secretInput=document.getElementById('secret');
+const codeEl=document.getElementById('code');
+const timerEl=document.getElementById('timer');
+const errorEl=document.getElementById('error');
+const codeCopied=document.getElementById('codeCopied');
+
+secretInput.addEventListener('click',function(){this.select();});
+secretInput.addEventListener('input',function(){
+ const secret=this.value.trim().replace(/\s+/g,'').toUpperCase();
+ if(!secret){codeEl.innerText='------';timerEl.innerText='Waiting...';errorEl.innerText='';clearInterval(interval);return;}
+ try{
+  totp=new OTPAuth.TOTP({issuer:'Custom',label:'2FA',algorithm:'SHA1',digits:6,period:30,secret:OTPAuth.Secret.fromBase32(secret)});
+  errorEl.innerText='';
+  updateCode();
+  clearInterval(interval);
+  interval=setInterval(updateCode,1000);
+ }catch(e){
+  clearInterval(interval);
+  codeEl.innerText='------';timerEl.innerText='Waiting...';errorEl.innerText='Invalid Secret Key';
+ }
+});
+function updateCode(){if(!totp) return; codeEl.innerText=totp.generate(); const remaining=30-Math.floor(Date.now()/1000)%30; timerEl.innerText='Refreshes in '+remaining+'s';}
+codeEl.addEventListener('click',async function(){ if(codeEl.innerText==='------') return; await navigator.clipboard.writeText(codeEl.innerText); codeCopied.classList.add('show'); setTimeout(()=>codeCopied.classList.remove('show'),1500);});
+
+const names=["Nguyễn An Nhiên","Trần Bảo Vy","Lê Cát Tường","Phạm Gia Tuệ","Hoàng Hương Giang","Phan Hoài An","Vũ Hạ Vy","Võ Khánh Ngọc","Đặng Kim Ngân","Bùi Linh Đan","Đỗ Mai Chi","Hồ Minh Khuê","Ngô Ngọc Diệp","Dương Phương Thảo","Lý Quỳnh Anh","Nguyễn Thanh Hà","Trần Thục Đoan","Lê Thùy Lâm","Phạm Trúc Anh","Hoàng Uyển Nhi","Phan Xuân Nghi","Vũ Yên Đan","Võ Diễm My","Đặng Bảo Ngọc","Bùi Đan Lê","Đỗ Hồng Nhung","Hồ Khánh An","Ngô Linh Chi","Dương Minh Ngọc","Lý Nhã Kỳ","Nguyễn Phương Anh","Trần Quỳnh Như","Lê Thanh Mai","Phạm Thu Trang","Hoàng Thùy Anh","Phan Trúc Mai","Vũ Tú Quỳnh","Võ Tuyết Trinh","Đặng Vân Khánh","Bùi Yến Trang","Đỗ Bảo An","Hồ Diệu Anh","Ngô Hoài Thương","Dương Hương Ly","Lý Kiều Trang","Nguyễn Lan Anh","Trần Minh Tâm","Lê Ngọc Anh","Phạm Phương Nghi","Hoàng Quỳnh Dao","Đặng Khánh Huyền","Bùi Minh Anh","Vũ Ngọc Diệp","Ngô Thu Thủy","Lý Nhã Phương","Đỗ Thùy Chi","Dương Trúc Linh","Đặng Tuyết Mai","Nguyễn Thanh Hằng","Trần Tú Uyên","Lê Thục Quyên","Phạm Minh Tuệ","Hoàng Yến Nhi","Phan Thảo Linh","Vũ Thiên Hương","Võ Như Quỳnh","Đặng Bảo Châu","Bùi Cát Tiên","Đỗ Diệp Chi","Hồ Hà My","Ngô Huyền Anh","Dương Lan Hương","Lý Mỹ Tâm","Nguyễn Ngọc Lam","Trần Quỳnh Chi","Lê Thanh Vân","Phạm Thục Khuê","Hoàng Trúc Trâm","Phan Tú Anh","Vũ Tuyết Nhung","Võ Ý Nhi","Đặng Ánh Dương","Bùi Bảo Hà","Đỗ Đan Thanh","Hồ Giang Thanh","Ngô Hoàng Yến","Dương Kim Oanh","Lý Minh Thư","Nguyễn Ngọc Mai","Trần Phương Thảo","Lê Quỳnh Hương","Phạm Thảo My","Hoàng Thu Cúc","Phan Thục Oanh","Vũ Trúc Quỳnh","Võ Uyên Thư","Đặng Vân Anh","Bùi Xuân Mai","Đỗ Yên Bằng","Nguyễn Trúc Phương"];
+function generateName(){document.getElementById('nameResult').innerText=names[(Math.random()*names.length)|0];}
+function copyText(targetId,messageId){const text=document.getElementById(targetId).innerText; if(text==='Click Generate') return; navigator.clipboard.writeText(text); const msg=document.getElementById(messageId); msg.classList.add('show'); setTimeout(()=>msg.classList.remove('show'),1500);}
+</script></body>
+</html>
